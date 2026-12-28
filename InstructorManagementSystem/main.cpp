@@ -1,7 +1,10 @@
 #include <iostream>
+#include <ostream>
 using namespace std;
 
 int main() {
+
+  int userInput;
 
   cout<< "========================================" <<endl;
   cout<< "     INSTRUCTOR MANAGEMENT SYSTEM       " <<endl;
@@ -20,7 +23,10 @@ int main() {
 
   cout<< "----------------------------------------" <<endl <<endl;
 
-  cout<< "Enter your choice: " <<endl;
+  cout<< "Enter your choice: ";
+  cin >> userInput;
+
+  cout<< userInput;
 
   return 0;  
 }
