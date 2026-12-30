@@ -1,3 +1,4 @@
 build/
-instructor_records.txt
-instructor_records.txt.tmp
+*.dat
+*.dat.tmp
+*.log
