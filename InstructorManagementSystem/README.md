@@ -10,7 +10,7 @@ cmake --build build
 (cd InstructorManagementSystem && ../build/InstructorManagementSystem/instructor_tui)
 ```
 
-The parent build also produces `course_lab` and `ims_tests` under `build/InstructorManagementSystem`. Run `ctest --test-dir build --output-on-failure` from the parent directory. CMake exports `build/compile_commands.json` for clangd and Helix.
+The parent build also produces `course_lab` and `ims_tests` under `build/InstructorManagementSystem`. Run `cmake --build build --target check` from the parent directory. CMake exports `build/compile_commands.json` for clangd and Helix.
 
 ## Build and run from this directory
 
@@ -46,7 +46,7 @@ The random-access file uses fixed-size native C++ records. It is intended for th
 ## Tests
 
 ```bash
-ctest --test-dir build --output-on-failure
+cmake --build build --target check
 ```
 
 The optional `./build/course_lab` console program provides hands-on exercises for the remaining introductory topics, including `cin`, numeric conversions, conditional and bitwise operators, `goto`, and recursive factorial. The main management application remains an FTXUI program.

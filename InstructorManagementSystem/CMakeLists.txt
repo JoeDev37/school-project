@@ -16,10 +16,14 @@ FetchContent_MakeAvailable(ftxui)
 add_executable(instructor_tui main.cpp system.cpp)
 target_link_libraries(instructor_tui PRIVATE ftxui::component ftxui::dom ftxui::screen)
 
-include(CTest)
+option(BUILD_TESTING "Build management system tests" ON)
 if(BUILD_TESTING)
   add_executable(ims_tests tests.cpp system.cpp)
-  add_test(NAME management_system COMMAND ims_tests)
+  add_custom_target(check
+    COMMAND $<TARGET_FILE:ims_tests>
+    DEPENDS ims_tests
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    COMMENT "Running management system tests")
 endif()
 
 # Optional console exercises for the introductory course topics.

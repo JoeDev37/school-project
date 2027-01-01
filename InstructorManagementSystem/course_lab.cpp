@@ -1,7 +1,7 @@
 #include <cstring>
 #include <iomanip>
 #include <iostream>
-#include <limits>
+#include <climits>
 #include <new>
 
 using namespace std;
@@ -14,11 +14,11 @@ retry:
   if (!(cin >> value)) {
     if (cin.eof()) return false;
     cin.clear();
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    cin.ignore(INT_MAX, '\n');
     cout << "Enter a whole number.\n";
     goto retry;
   }
-  cin.ignore(numeric_limits<streamsize>::max(), '\n');
+  cin.ignore(INT_MAX, '\n');
   if (value < minimum || value > maximum) {
     cout << "Enter a value from " << minimum << " to " << maximum << ".\n";
     goto retry;
@@ -41,14 +41,14 @@ int greatestCommonDivisor(int a, int b) {
 
 // Bounded C-string copying and concatenation using pointers.
 bool copyText(char* destination, int capacity, const char* source) {
-  if (capacity <= 0 || static_cast<int>(strlen(source)) >= capacity) return false;
+  if (capacity <= 0 || (int)strlen(source) >= capacity) return false;
   while (*source != '\0') *destination++ = *source++;
   *destination = '\0';
   return true;
 }
 
 bool appendText(char* destination, int capacity, const char* source) {
-  int length = static_cast<int>(strlen(destination));
+  int length = (int)strlen(destination);
   if (length >= capacity) return false;
   return copyText(destination + length, capacity - length, source);
 }
@@ -58,7 +58,7 @@ void workloadExercise() {
   if (!readInteger("Classes per week (0-50): ", 0, 50, classes) ||
       !readInteger("Minutes per class (1-480): ", 1, 480, minutes)) return;
   int total = classes * minutes;
-  double hours = static_cast<double>(total) / 60;
+  double hours = (double)total / 60;
   cout << fixed << setprecision(2) << "Weekly teaching hours: " << hours << '\n';
   cout << "Whole hours and remaining minutes: " << total / 60 << "h "
        << total % 60 << "m\n";
@@ -120,7 +120,7 @@ void allocationExercise() {
     }
     total += *(minutes + i);
   }
-  cout << "Average minutes: " << static_cast<double>(total) / count << '\n';
+  cout << "Average minutes: " << (double)total / count << '\n';
   delete[] minutes;
 }
 
@@ -130,7 +130,7 @@ void stringExercise() {
   if (!cin.getline(first, sizeof(first))) {
     if (!cin.eof()) {
       cin.clear();
-      cin.ignore(numeric_limits<streamsize>::max(), '\n');
+      cin.ignore(INT_MAX, '\n');
     }
     cout << "Name too long or input ended.\n";
     return;
@@ -139,7 +139,7 @@ void stringExercise() {
   if (!cin.getline(second, sizeof(second))) {
     if (!cin.eof()) {
       cin.clear();
-      cin.ignore(numeric_limits<streamsize>::max(), '\n');
+      cin.ignore(INT_MAX, '\n');
     }
     cout << "Name too long or input ended.\n";
     return;

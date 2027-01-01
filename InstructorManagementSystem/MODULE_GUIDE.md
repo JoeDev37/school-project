@@ -51,7 +51,7 @@ C++ is a high-level language. The compiler preprocesses the `#include` directive
 - `copyField` checks capacity and copies characters through pointers. `parseId` walks a character pointer. `strcmp`, `strlen`, and `memchr` compare or inspect C strings.
 - String input is bounded before copying into fixed-size buffers. String concatenation builds menu labels and messages.
 - The report allocates a dynamic array of slot numbers with `new[]`, checks allocation, and releases it with `delete[]`. It sorts those indices alphabetically.
-- FTXUI requires standard strings and vectors for its menu API. These are used at the interface boundary.
+- FTXUI requires standard strings and vectors for its menu API. Named callback functions use shared interface state in main.cpp.
 
 ## Chapter 6 — Structures (pp. 137–142)
 
@@ -59,9 +59,9 @@ C++ is a high-level language. The compiler preprocesses the `#include` directive
 
 ## Chapter 7 — File management (pp. 143–158)
 
-- Input and output streams open, read, write, and close files. Stream states detect failures.
+- Input and output streams open, read, write, and close files. Stream states detect failures. A C file-open check with errno distinguishes missing files from files that cannot be read.
 - The activity log is a sequential text file opened in append mode and read line by line.
-- The database is a fixed-record random-access binary file. A header identifies its format. `seekp` locates a slot and `write` updates that record. Find by ID uses `seekg` and `read` to retrieve the selected slot. Startup reads the header and records using `read`. Negative IDs mark deleted slots.
+- The database is a fixed-record random-access binary file. A header identifies its format. The binary reads and writes use the character-pointer cast syntax shown in the module. `seekp` locates a slot and `write` updates that record. Find by ID uses `seekg` and `read` to retrieve the selected slot. Startup reads the header and records using `read`. Negative IDs mark deleted slots.
 - The earlier text format is read on first use of the default database.
 - `main(int argc, char* argv[])` accepts a database prefix or `--help`.
 

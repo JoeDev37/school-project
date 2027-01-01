@@ -2,10 +2,9 @@
 
 #include <cstdio>
 #include <cstring>
-#include <filesystem>
+#include <cerrno>
 #include <fstream>
 
-namespace {
 struct FileHeader {
   char signature[8];
   int version;
@@ -14,19 +13,30 @@ struct FileHeader {
   int slots;
 };
 
-FileHeader makeHeader() {
+static FileHeader makeHeader() {
   FileHeader header = {{'I', 'M', 'S', 'D', 'B', '0', '1', '\0'}, 1,
-                       static_cast<int>(sizeof(Record)), SECTION_COUNT, MAX_RECORDS};
+                       (int)sizeof(Record), SECTION_COUNT, MAX_RECORDS};
   return header;
 }
 
-std::streamoff recordOffset(int section, int slot) {
-  return static_cast<std::streamoff>(sizeof(FileHeader)) +
-         (static_cast<std::streamoff>(section) * MAX_RECORDS + slot) * sizeof(Record);
+static std::streamoff recordOffset(int section, int slot) {
+  return (std::streamoff)sizeof(FileHeader) +
+         ((std::streamoff)section * MAX_RECORDS + slot) * sizeof(Record);
 }
 
 // Read the quoted text used by the previous version, including escaped quotes.
-bool readQuoted(std::istream& input, char destination[], int capacity) {
+// Distinguish a missing file from an unreadable file before creating one.
+static bool fileMissing(const std::string& path) {
+  errno = 0;
+  std::FILE* file = std::fopen(path.c_str(), "rb");
+  if (file != nullptr) {
+    std::fclose(file);
+    return false;
+  }
+  return errno == ENOENT;
+}
+
+static bool readQuoted(std::istream& input, char destination[], int capacity) {
   char ch;
   input >> std::ws;
   if (!input.get(ch) || ch != '"') return false;
@@ -43,13 +53,11 @@ bool readQuoted(std::istream& input, char destination[], int capacity) {
   return false;
 }
 
-bool importLegacy(ManagementSystem& system, std::string& message) {
+static bool importLegacy(ManagementSystem& system, std::string& message) {
   std::ifstream input("instructor_records.txt");
   if (!input) {
     // A file that exists but cannot be opened must not be silently ignored.
-    std::error_code error;
-    bool exists = std::filesystem::exists("instructor_records.txt", error);
-    if (exists || error) {
+    if (!fileMissing("instructor_records.txt")) {
       message = "Cannot read the old records file.";
       return false;
     }
@@ -57,7 +65,7 @@ bool importLegacy(ManagementSystem& system, std::string& message) {
   }
   int section;
   input >> std::ws;
-  while (input.peek() != std::char_traits<char>::eof()) {
+  while (input.peek() != EOF) {
     Record record = {};
     if (!(input >> section) || section < 0 || section >= SECTION_COUNT) {
       message = "Invalid section in old records file.";
@@ -86,7 +94,7 @@ bool importLegacy(ManagementSystem& system, std::string& message) {
   return true;
 }
 
-bool createDatabase(const ManagementSystem& system, std::string& message) {
+static bool createDatabase(const ManagementSystem& system, std::string& message) {
   const std::string temporary = system.databaseFile + ".tmp";
   std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
   if (!output) {
@@ -94,10 +102,10 @@ bool createDatabase(const ManagementSystem& system, std::string& message) {
     return false;
   }
   FileHeader header = makeHeader();
-  output.write(reinterpret_cast<const char*>(&header), sizeof(header));
+  output.write((const char*)&header, sizeof(header));
   for (int section = 0; section < SECTION_COUNT; ++section)
     for (int slot = 0; slot < MAX_RECORDS; ++slot)
-      output.write(reinterpret_cast<const char*>(&system.sections[section].records[slot]),
+      output.write((const char*)&system.sections[section].records[slot],
                    sizeof(Record));
   output.close();
   if (!output || std::rename(temporary.c_str(), system.databaseFile.c_str()) != 0) {
@@ -107,14 +115,13 @@ bool createDatabase(const ManagementSystem& system, std::string& message) {
   return true;
 }
 
-bool appendLog(const ManagementSystem& system, const char* action, int section, int id) {
+static bool appendLog(const ManagementSystem& system, const char* action, int section, int id) {
   std::ofstream log(system.logFile, std::ios::app);
   if (!log) return false;
   log << action << " | " << system.sections[section].title << " | ID " << id << '\n';
   log.close();
-  return static_cast<bool>(log);
+  return !log.fail();
 }
-}  // namespace
 
 void initializeSystem(ManagementSystem& system, const char* prefix) {
   const char* titles[SECTION_COUNT] = {
@@ -141,7 +148,7 @@ void initializeSystem(ManagementSystem& system, const char* prefix) {
 
 bool copyField(char* destination, const char* source, int capacity) {
   if (destination == nullptr || source == nullptr || capacity <= 0) return false;
-  if (std::strlen(source) >= static_cast<std::size_t>(capacity)) return false;
+  if (std::strlen(source) >= (std::size_t)capacity) return false;
   while (*source != '\0') *destination++ = *source++;
   *destination = '\0';
   return true;
@@ -170,8 +177,7 @@ int findRecordById(const Section& section, int id) {
   return -1;
 }
 
-namespace {
-int findField(const Section& section, int field, const char* value, int skipSlot) {
+static int findField(const Section& section, int field, const char* value, int skipSlot) {
   for (int slot = 0; slot < MAX_RECORDS; ++slot) {
     const Record& record = section.records[slot];
     if (slot == skipSlot || record.id <= 0) continue;
@@ -179,7 +185,6 @@ int findField(const Section& section, int field, const char* value, int skipSlot
   }
   return -1;
 }
-}  // namespace
 
 // Names and course codes are used as references in other sections.
 bool canRemoveKey(const ManagementSystem& system, int section, int slot,
@@ -254,9 +259,7 @@ bool loadDatabase(ManagementSystem& system, std::string& message) {
   std::ifstream input(system.databaseFile, std::ios::binary);
   if (!input) {
     // Check for an existing unreadable file before creating anything.
-    std::error_code error;
-    bool exists = std::filesystem::exists(system.databaseFile, error);
-    if (exists || error) {
+    if (!fileMissing(system.databaseFile)) {
       message = "Cannot open database for reading.";
       return false;
     }
@@ -266,7 +269,7 @@ bool loadDatabase(ManagementSystem& system, std::string& message) {
   }
   FileHeader header = {};
   FileHeader expected = makeHeader();
-  input.read(reinterpret_cast<char*>(&header), sizeof(header));
+  input.read((char*)&header, sizeof(header));
   if (!input || std::memcmp(header.signature, expected.signature, sizeof(header.signature)) != 0 ||
       header.version != expected.version || header.recordSize != expected.recordSize ||
       header.sections != SECTION_COUNT || header.slots != MAX_RECORDS) {
@@ -277,7 +280,7 @@ bool loadDatabase(ManagementSystem& system, std::string& message) {
     Section& current = system.sections[section];
     for (int slot = 0; slot < MAX_RECORDS; ++slot) {
       Record& record = current.records[slot];
-      input.read(reinterpret_cast<char*>(&record), sizeof(record));
+      input.read((char*)&record, sizeof(record));
       if (!input || record.id == (-2147483647 - 1)) {
         message = "Database is incomplete or invalid.";
         return false;
@@ -309,7 +312,7 @@ bool readStoredRecord(const ManagementSystem& system, int section, int slot,
   }
   std::ifstream file(system.databaseFile, std::ios::binary);
   file.seekg(recordOffset(section, slot), std::ios::beg);
-  file.read(reinterpret_cast<char*>(&record), sizeof(record));
+  file.read((char*)&record, sizeof(record));
   if (!file) {
     message = "Cannot read the requested database slot.";
     return false;
@@ -329,7 +332,7 @@ bool saveRecord(ManagementSystem& system, int section, int slot,
     return false;
   }
   file.seekp(recordOffset(section, slot), std::ios::beg);
-  file.write(reinterpret_cast<const char*>(&record), sizeof(record));
+  file.write((const char*)&record, sizeof(record));
   file.flush();
   if (!file) {
     message = "Database write failed.";
